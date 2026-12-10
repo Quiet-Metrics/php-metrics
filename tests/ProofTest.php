@@ -49,6 +49,14 @@ final class ProofTest extends TestCase
         $this->assertNull($this->client('')->newProofToken());
     }
 
+    public function test_no_token_nor_tag_without_a_public_key(): void
+    {
+        $client = new Client('', 'qm_sec_test', ['endpoint' => self::$server->endpoint(), 'async' => false]);
+
+        $this->assertNull($client->newProofToken());
+        $this->assertSame('', $client->proofTag('1800000000.0123456789abcdef.0123456789abcdef0123456789abcdef'));
+    }
+
     public function test_two_tokens_differ(): void
     {
         $client = $this->client();

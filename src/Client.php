@@ -188,7 +188,8 @@ final class Client implements Tracker
     }
 
     /**
-     * Un jeton de preuve de rendu neuf, ou null sans clé secrète.
+     * Un jeton de preuve de rendu neuf, ou null sans clé secrète ou sans
+     * clé publique (le traceur ne saurait pas à quel site le renvoyer).
      *
      *     <ts>.<nonce>.<mac>   (60 caractères)
      *     mac = 32 premiers hex de HMAC-SHA256("quietmetrics-proof:v1|<ts>|<nonce>", clé secrète)
@@ -204,7 +205,7 @@ final class Client implements Tracker
      */
     public function newProofToken(): ?string
     {
-        if ($this->secretKey === null || $this->secretKey === '') {
+        if ($this->secretKey === null || $this->secretKey === '' || $this->publicKey === '') {
             return null;
         }
 
@@ -217,10 +218,15 @@ final class Client implements Tracker
     /**
      * La balise qui renvoie le jeton depuis le navigateur : le traceur en
      * mode `confirm`, qui n'envoie ni page vue, ni événement, ni cookie.
-     * Servi par l'origine de l'endpoint de collecte.
+     * Servi par l'origine de l'endpoint de collecte. Chaîne vide sans clé
+     * publique : aucun script chargé pour rien.
      */
     public function proofTag(string $token): string
     {
+        if ($this->publicKey === '') {
+            return '';
+        }
+
         $origin = self::origin($this->endpoint) ?? 'https://quietmetrics.dev';
         $attribute = static function (string $value): string {
             return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
