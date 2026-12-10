@@ -95,6 +95,14 @@ final class Client implements Tracker
      */
     public const SITE_VERIFICATION_CONTEXT = 'quietmetrics-site-verification:v1';
 
+    /**
+     * Contexte du HMAC du jeton de preuve de rendu (voir newProofToken()).
+     *
+     * Versionné et distinct des deux autres usages de la clé secrète. Le
+     * format du jeton est un contrat avec la plateforme, au caractère près.
+     */
+    public const PROOF_CONTEXT = 'quietmetrics-proof:v1';
+
     private string $publicKey;
 
     private ?string $secretKey;
@@ -141,7 +149,9 @@ final class Client implements Tracker
      * langue) est déduit de la requête HTTP courante, surchargeable :
      * pageview(['url' => …, 'ip' => …]).
      *
-     * @param array{url?:string,referrer?:string,ip?:string,ua?:string,lang?:string,ts?:int,visit?:bool} $overrides
+     * `proof` : le jeton de preuve de rendu écrit dans la page (newProofToken()).
+     *
+     * @param array{url?:string,referrer?:string,ip?:string,ua?:string,lang?:string,ts?:int,visit?:bool,proof?:?string} $overrides
      */
     public function pageview(array $overrides = []): void
     {
@@ -175,6 +185,49 @@ final class Client implements Tracker
     public function event(string $name, array $props = [], array $overrides = []): void
     {
         $this->send('event', $name, $props, $overrides);
+    }
+
+    /**
+     * Un jeton de preuve de rendu neuf, ou null sans clé secrète.
+     *
+     *     <ts>.<nonce>.<mac>   (60 caractères)
+     *     mac = 32 premiers hex de HMAC-SHA256("quietmetrics-proof:v1|<ts>|<nonce>", clé secrète)
+     *
+     * Option du site, jamais le défaut : le gabarit écrit le jeton dans la
+     * page (proofTag()) et la page vue serveur le porte (`proof`). Quand le
+     * navigateur charge la page, le traceur le renvoie : la page vue est alors
+     * « confirmée par le navigateur ». Le jeton est aléatoire, n'est écrit
+     * nulle part chez le visiteur et vaut dix minutes.
+     *
+     * Un jeton neuf à chaque appel, sans état dans le client : sous Octane,
+     * RoadRunner ou FrankenPHP, le client est partagé entre les requêtes.
+     */
+    public function newProofToken(): ?string
+    {
+        if ($this->secretKey === null || $this->secretKey === '') {
+            return null;
+        }
+
+        $ts = (string) time();
+        $nonce = bin2hex(random_bytes(8));
+
+        return $ts . '.' . $nonce . '.' . substr(hash_hmac('sha256', self::PROOF_CONTEXT . '|' . $ts . '|' . $nonce, $this->secretKey), 0, 32);
+    }
+
+    /**
+     * La balise qui renvoie le jeton depuis le navigateur : le traceur en
+     * mode `confirm`, qui n'envoie ni page vue, ni événement, ni cookie.
+     * Servi par l'origine de l'endpoint de collecte.
+     */
+    public function proofTag(string $token): string
+    {
+        $origin = self::origin($this->endpoint) ?? 'https://quietmetrics.dev';
+        $attribute = static function (string $value): string {
+            return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+        };
+
+        return '<script defer src="' . $attribute($origin . '/qm.js') . '" data-site="' . $attribute($this->publicKey)
+            . '" data-mode="confirm" data-proof="' . $attribute($token) . '"></script>';
     }
 
     /**
@@ -303,6 +356,8 @@ final class Client implements Tracker
                 'ip' => $ctx['ip'] ?? null,
                 'ua' => $ctx['ua'] ?? null,
                 'ts' => $ctx['ts'] ?? time(),
+                // Preuve de rendu : une page vue seulement, jamais un événement.
+                'pr' => $type === 'pageview' && isset($ctx['proof']) && \is_string($ctx['proof']) ? $ctx['proof'] : null,
             ];
             $payload = array_filter($payload, static function ($v): bool {
                 return $v !== null && $v !== '';

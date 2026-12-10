@@ -96,6 +96,23 @@ The call is static, does nothing when the URL asks for nothing, and stays silent
 
 It holds no identifier (its value is the same for everyone), it is never transmitted to Quiet Metrics, and it exists only to stop measurement: it is an opt-out marker, not a tracker. The JS tracker additionally writes the same value to `localStorage`, but a server-side SDK only ever reads the cookie: one visit therefore covers both tracking modes.
 
+## Render proof (optional)
+
+Server-side measurement counts every page the server sends, robots included. To see how many of those pages a real browser loaded, create one token per page, write the tag in the page and send the same token with the page view:
+
+```php
+$proof = $qm->newProofToken();              // null without a secret key
+if ($proof !== null) {
+    echo $qm->proofTag($proof);             // in the <head>
+}
+// ... after the response:
+$qm->pageview(['proof' => $proof]);
+```
+
+The browser sends the token back when it loads the page, and the dashboard shows the page views **confirmed by the browser**. The token holds a time, a random value and a signature, nothing about the visitor. No cookie, nothing stored in the browser.
+
+It is a floor, not a count of people: a visitor whose browser blocks the message (ad blocker, JavaScript off) is not confirmed, and a robot that runs JavaScript is. The usual figures do not change. If the site sets a Content-Security-Policy, allow the service in `script-src` and `connect-src`.
+
 ## Visit continuity
 
 When the visitor fingerprint changes mid-visit (4G, then wifi), the same person would otherwise be counted as two unique visitors on the same day. A second **first-party cookie of your own site** closes that gap: `qm_visit`, value `1` (`path=/`, `samesite=lax`, `secure` over https), on a sliding ten-minute window pushed back by every measured hit. Each hit reports whether it was already there as the `c` key of the payload.

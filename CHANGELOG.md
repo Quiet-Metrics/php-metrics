@@ -3,6 +3,15 @@
 All notable changes to `quiet-metrics/php-metrics` are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org).
 
+## [0.8.0] - 2026-12-10
+
+### Added
+- **Render proof (optional).** `newProofToken()` returns a random one-time token signed with your secret key, and `proofTag($token)` the `<script>` tag to put in the page. Send the same token with the page view (`'proof' => $token`): when the visitor's browser loads the page, it sends the token back, and your dashboard shows how many page views were confirmed by a browser, next to the usual figures. Without a secret key, `newProofToken()` returns `null` and nothing changes.
+- The token holds a time, a random value and a signature: no IP, no browser detail, nothing about the visitor. The tag sets no cookie and writes nothing in the browser.
+
+### Compatibility
+- Laravel and Symfony 0.8.0 require this minor version. Nothing changes for a site that does not add the tag.
+
 ## [0.7.0] - 2026-10-26
 
 ### Changed
