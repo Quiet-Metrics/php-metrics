@@ -3,10 +3,12 @@
 All notable changes to `quiet-metrics/php-metrics` are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org).
 
-## [Unreleased]
+## [0.8.1] - 2026-12-29
 
 ### Added
 - **A security policy** ([SECURITY.md](SECURITY.md)): how to report a flaw privately.
+
+No change in the code: upgrading is safe and changes nothing in what is sent or counted.
 
 ## [0.8.0] - 2026-12-10
 
