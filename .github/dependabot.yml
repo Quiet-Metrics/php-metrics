@@ -1,8 +1,12 @@
 version: 2
 updates:
+  # Sept jours d'attente : une version piratée est presque toujours retirée
+  # avant. Les correctifs de sécurité, eux, ne sont pas retardés.
   - package-ecosystem: composer
     directory: "/"
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: github-actions
     directory: "/"
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

@@ -146,6 +146,10 @@ if ($qm->serveSiteVerification()) {
 
 Compatibilité : PHP >= 8.3, extension `ext-json` uniquement (`ext-curl` suggérée pour le transport de repli). Tests : `composer test` (PHPUnit contre un vrai serveur HTTP de capture, voir `tests/`).
 
+## Sécurité
+
+Une faille à signaler ? En privé, comme l'explique [SECURITY.md](SECURITY.md).
+
 ## Licence
 
 MIT. Un produit [QuietSystems](https://quietsystems.dev) pour [Quiet Metrics](https://quietmetrics.dev).
